@@ -14,6 +14,7 @@ extern void tick(int *);
 extern void delay(int);
 extern void enable_interrupt(void);
 extern int nextprime(int);
+extern void initializeGame();
 
 int mytime = 0x5957;
 int hours = 49;
@@ -173,8 +174,8 @@ void labinit(void)
   volatile unsigned short *periodlo = (unsigned short *)0x04000028;
   volatile unsigned short *periodhi = (unsigned short *)0x0400002c;
 
-  *periodlo = (29999999 / 10) & 0xFFFF;
-  *periodhi = (29999999 / 10) >> 16;
+  *periodlo = (29999999 / 60) & 0xFFFF;
+  *periodhi = (29999999 / 60) >> 16; // Updating at 60 times per second (60hz)
 
   volatile unsigned short *timercontrol = (unsigned short *)0x04000024;
 
@@ -211,18 +212,18 @@ int timertest(void)
 int main()
 {
   labinit();
-  volatile char *VGA = (volatile char*) 0x08000000;
-    for (int i = 0; i < 320*480; i++)
-        VGA[i] = i / 320;
-    
-    unsigned int y_ofs= 0;
-    volatile int *VGA_CTRL = (volatile int*) 0x04000100;
-    while (1)
-    {
-        *(VGA_CTRL+1) = (unsigned int) (VGA+y_ofs*320);
-        *(VGA_CTRL+0) = 0;
-        y_ofs= (y_ofs+ 1) % 240;
-        for (int i = 0; i < 1000000; i++)
-            asm volatile ("nop");
-    }
+  volatile char *VGA = (volatile char *)0x08000000;
+  for (int i = 0; i < 320 * 480; i++)
+    VGA[i] = i / 320;
+
+  unsigned int y_ofs = 0;
+  volatile int *VGA_CTRL = (volatile int *)0x04000100;
+  while (1)
+  {
+    *(VGA_CTRL + 1) = (unsigned int)(VGA + y_ofs * 320);
+    *(VGA_CTRL + 0) = 0;
+    y_ofs = (y_ofs + 1) % 240;
+    for (int i = 0; i < 1000000; i++)
+      asm volatile("nop");
+  }
 }
