@@ -15,13 +15,27 @@ extern void delay(int);
 extern void enable_interrupt(void);
 extern int nextprime(int);
 
+#define SCREEN_WIDTH 320
+#define SCREEN_HEIGHT 240
+#define BACKGROUND_COLOR 98
+
+int ballx, bally;   /* position on the screen */
+int ballw, ballh;   // ball width and height
+int balldx, balldy; /* movement vector */
+
+int p1x, p1y;
+int p1w, p1h;
+int p1s;
+
+int p2x, p2y;
+int p2w, p2h;
+int p2s;
+
+int p_vertical_speed;
 
 
-int mytime = 0x5957;
-int hours = 49;
-int timeoutcount = 0;
-int prime = 1234567;
-char textstring[] = "text, more text, and even more text!";
+
+volatile char *VGA = (volatile char*) 0x08000000;
 
 int get_display_value(int number)
 {
@@ -93,51 +107,28 @@ int get_btn(void)
 
 void changePadelDirection(int switches)
 {
-  if (switches & 0b1000000000 == 0b1000000000)
+  if ((switches & 0b1000000000) == 0b1000000000)
   {
       p1s = -p_vertical_speed;
   }
-
-  if (switches & 0b1000000000 == 0b0000000000)
+  else
   {
       p1s = p_vertical_speed;
   }
 
-  if (switches & 0b01 == 0b01)
+  if ((switches & 0b01) == 0b01)
   {
       p2s = -p_vertical_speed;
   }
-
-  if (switches & 0b01 == 0b00)
+  else
   {
       p2s = p_vertical_speed;
   }
 }
 
-
-#define SCREEN_WIDTH 320
-#define SCREEN_HEIGHT 240
-
-int ballx, bally;   /* position on the screen */
-int ballw, ballh;   // ball width and height
-int balldx, balldy; /* movement vector */
-
-int p1x, p1y;
-int p1w, p1h;
-int p1s;
-
-int p2x, p2y;
-int p2w, p2h;
-int p2s;
-
-int p_vertical_speed;
-
-volatile char *VGA = (volatile char*) 0x08000000;
-
-
-
 void initializeGame()
 {
+    p_vertical_speed = 1;
     p1w = 7;
     p1h = 30;
     p1x = 10;
@@ -147,11 +138,15 @@ void initializeGame()
     p2h = 30;
     p2x = SCREEN_WIDTH - p2w - 10;
     p2y = (SCREEN_HEIGHT - p2h) / 2;
+    
+    changePadelDirection(get_sw());
 
     ballw = 8;
     ballh = 8;
     ballx = (SCREEN_WIDTH - ballw) / 2;
     bally = (SCREEN_HEIGHT - ballh) / 2;
+    balldx = 1;
+    balldy = 1;
 }
 
 void drawRectangle(int x, int y, int w, int h, char color)
@@ -163,10 +158,18 @@ void drawRectangle(int x, int y, int w, int h, char color)
     }
 }
 
+void eraseRectangle(int x, int y, int w, int h)
+{
+  drawRectangle(x, y, w, h, BACKGROUND_COLOR);
+}
 
 void drawBackground()
 {
-  drawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 99);
+  drawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, BACKGROUND_COLOR);
+  
+  //draw boarders
+  drawRectangle(0, 10, SCREEN_WIDTH, 5, 255);
+  drawRectangle(0, SCREEN_HEIGHT - 15, SCREEN_WIDTH, 5, 255);
 }
 
 void renderGame(){
@@ -175,25 +178,79 @@ void renderGame(){
     drawRectangle(p2x, p2y, p2w, p2h, 255);
 }
 
+void eraseRendergame(){
+  eraseRectangle(ballx, bally, ballw, ballh);
+  eraseRectangle(p1x, p1y, p1w, p1h);
+  eraseRectangle(p2x, p2y, p2w, p2h);
+}
+
 int check_collision()
 {
-    if (bally <= 15 || bally + ballh >= SCREEN_HEIGHT - 15)
-    {
-        balldy *= -1;
-    }
     
-    // if (ballx <= p1x + p1w && (bally <=)
+    
+    if (ballx <= p1x + p1w && (bally <= p1y + p1h && bally + ballh >= p1y))
+    {
+      ballx = p1x + p1w;
+      balldx *= -1;
+    }
+
+    if (ballx + ballw >= p2x && (bally <= p2y + p2h && bally + ballh >= p2y))
+    {
+      ballx  = p2x - ballw;
+      balldx *= -1;
+    }
     return 1;
+}
+
+void move_objects()
+{
+  ballx = ballx % 320;
+  ballx += balldx;
+  bally += balldy;
+
+  if (bally <= 15)
+  {
+    bally = 16;
+    balldy *= -1;
+  }
+  else if (bally + ballh >= SCREEN_HEIGHT - 15)
+  {
+    bally = SCREEN_HEIGHT - ballh - 15;
+    balldy *= -1;
+  }
+
+  p1y += p1s;
+  if (p1y <= 15)
+  {
+    p1y = 16;
+    p1s = 0;
+  }
+  else if (p1y + p1h >= SCREEN_HEIGHT - 15)
+  {
+    p1y = SCREEN_HEIGHT - p1h - 15;
+    p1s *= 0;
+  }
+
+  p2y += p2s;
+  if (p2y <= 15)
+  {
+    p2y = 16;
+    p2s = 0;
+  }
+  else if (p2y + p2h >= SCREEN_HEIGHT - 15)
+  {
+    p2y = SCREEN_HEIGHT - p2h - 15;
+    p2s *= 0;
+  }
 }
 
 void update()
 {
+  eraseRendergame();
+  move_objects();
+  check_collision();
   renderGame();
 }
-
-
-
-
 
 /* Below is the function that will be called when an interrupt is triggered. */
 void handle_interrupt(unsigned cause)
@@ -206,39 +263,14 @@ void handle_interrupt(unsigned cause)
 
   if (cause == 17)
   {
+    set_displays(1, 5);
+    *swithcontrol = (*swithcontrol & 0b10111) | 0b01000;
     changePadelDirection(get_sw()); 
   }
   if (cause == 16)
   {
     *timerstatus = 0;
-
-    timeoutcount++;
-    if (timeoutcount == 10)
-    {
-      timeoutcount = 0;
-
-      int currenttime = mytime;
-      for (int i = 1; i <= 4; i++)
-      {
-        int value = (currenttime & 0xF);
-        set_displays(i, value);
-        currenttime = currenttime >> 4;
-      }
-
-      set_displays(5, hours % 10);
-      set_displays(6, hours / 10);
-
-      tick(&mytime); // Ticks the clock once
-
-      if ((mytime & 0xFFFF) == 0x0000)
-      {
-        hours++;
-        if (hours > 99)
-        {
-          hours = 0;
-        }
-      }
-    }
+    update();
   }
 }
 
