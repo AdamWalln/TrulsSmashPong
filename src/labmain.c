@@ -14,7 +14,8 @@ extern void tick(int *);
 extern void delay(int);
 extern void enable_interrupt(void);
 extern int nextprime(int);
-extern void initializeGame();
+
+
 
 int mytime = 0x5957;
 int hours = 49;
@@ -88,6 +89,112 @@ int get_btn(void)
   return (*button & 0x1);
 }
 
+
+
+void changePadelDirection(int switches)
+{
+  if (switches & 0b1000000000 == 0b1000000000)
+  {
+      p1s = -p_vertical_speed;
+  }
+
+  if (switches & 0b1000000000 == 0b0000000000)
+  {
+      p1s = p_vertical_speed;
+  }
+
+  if (switches & 0b01 == 0b01)
+  {
+      p2s = -p_vertical_speed;
+  }
+
+  if (switches & 0b01 == 0b00)
+  {
+      p2s = p_vertical_speed;
+  }
+}
+
+
+#define SCREEN_WIDTH 320
+#define SCREEN_HEIGHT 240
+
+int ballx, bally;   /* position on the screen */
+int ballw, ballh;   // ball width and height
+int balldx, balldy; /* movement vector */
+
+int p1x, p1y;
+int p1w, p1h;
+int p1s;
+
+int p2x, p2y;
+int p2w, p2h;
+int p2s;
+
+int p_vertical_speed;
+
+volatile char *VGA = (volatile char*) 0x08000000;
+
+
+
+void initializeGame()
+{
+    p1w = 7;
+    p1h = 30;
+    p1x = 10;
+    p1y = (SCREEN_HEIGHT - p1h) / 2;
+
+    p2w = 7;
+    p2h = 30;
+    p2x = SCREEN_WIDTH - p2w - 10;
+    p2y = (SCREEN_HEIGHT - p2h) / 2;
+
+    ballw = 8;
+    ballh = 8;
+    ballx = (SCREEN_WIDTH - ballw) / 2;
+    bally = (SCREEN_HEIGHT - ballh) / 2;
+}
+
+void drawRectangle(int x, int y, int w, int h, char color)
+{
+    for (int row = y; row < y + h; row ++){
+        for (int col = x; col < x + w; col ++){
+            VGA[row * SCREEN_WIDTH + col] = color;
+        }
+    }
+}
+
+
+void drawBackground()
+{
+  drawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 99);
+}
+
+void renderGame(){
+    drawRectangle(ballx, bally, ballw, ballh, 255);
+    drawRectangle(p1x, p1y, p1w, p1h, 255);
+    drawRectangle(p2x, p2y, p2w, p2h, 255);
+}
+
+int check_collision()
+{
+    if (bally <= 15 || bally + ballh >= SCREEN_HEIGHT - 15)
+    {
+        balldy *= -1;
+    }
+    
+    // if (ballx <= p1x + p1w && (bally <=)
+    return 1;
+}
+
+void update()
+{
+  renderGame();
+}
+
+
+
+
+
 /* Below is the function that will be called when an interrupt is triggered. */
 void handle_interrupt(unsigned cause)
 {
@@ -99,40 +206,7 @@ void handle_interrupt(unsigned cause)
 
   if (cause == 17)
   {
-    *swithcontrol = (*swithcontrol & 0b10111) | 0b01000;
-
-    tick(&mytime); // Ticks the clock once
-
-    if ((mytime & 0xFFFF) == 0x0000)
-    {
-      hours++;
-      if (hours > 99)
-      {
-        hours = 0;
-      }
-    }
-
-    tick(&mytime); // Ticks the clock once
-
-    if ((mytime & 0xFFFF) == 0x0000)
-    {
-      hours++;
-      if (hours > 99)
-      {
-        hours = 0;
-      }
-    }
-
-    int currenttime = mytime;
-    for (int i = 1; i <= 4; i++)
-    {
-      int value = (currenttime & 0xF);
-      set_displays(i, value);
-      currenttime = currenttime >> 4;
-    }
-
-    set_displays(5, hours % 10);
-    set_displays(6, hours / 10);
+    changePadelDirection(get_sw()); 
   }
   if (cause == 16)
   {
@@ -183,47 +257,21 @@ void labinit(void)
 
   volatile unsigned short *swithcontrol = (unsigned short *)0x04000018;
 
-  *swithcontrol = (*swithcontrol & 0b10111) | 0b01000;
+  *swithcontrol = (*swithcontrol & 0b0111111110) | 0b1000000001;
 
   enable_interrupt();
 }
 
-/* Your code goes into main as well as any needed functions. */
-void set_leds(int led_mask)
-{
-  volatile int *leds = (int *)0x04000000;
-
-  *leds = (led_mask & 0x3FF);
-}
-
-int timertest(void)
-{
-  volatile unsigned short *timerstatus = (unsigned short *)0x04000020;
-  if ((*timerstatus) & 0x1)
-  {
-    *timerstatus = 0;
-    timeoutcount++;
-    return (1);
-  }
-  else
-    return (0);
-}
 
 int main()
 {
   labinit();
-  volatile char *VGA = (volatile char *)0x08000000;
-  for (int i = 0; i < 320 * 480; i++)
-    VGA[i] = i / 320;
-
-  unsigned int y_ofs = 0;
-  volatile int *VGA_CTRL = (volatile int *)0x04000100;
-  while (1)
-  {
-    *(VGA_CTRL + 1) = (unsigned int)(VGA + y_ofs * 320);
-    *(VGA_CTRL + 0) = 0;
-    y_ofs = (y_ofs + 1) % 240;
-    for (int i = 0; i < 1000000; i++)
-      asm volatile("nop");
-  }
+  initializeGame();
+  drawBackground();
+  
+  renderGame();
+  while(1)
+    {
+        asm volatile ("nop");
+    }
 }
