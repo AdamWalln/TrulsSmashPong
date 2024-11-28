@@ -332,6 +332,7 @@ void handle_interrupt(unsigned cause)
 /* Add your code here for initializing interrupts. */
 void labinit(void)
 {
+
   volatile unsigned short *periodlo = (unsigned short *)0x04000028;
   volatile unsigned short *periodhi = (unsigned short *)0x0400002c;
 

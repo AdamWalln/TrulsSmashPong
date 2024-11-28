@@ -124,7 +124,7 @@ _start:
 	jal main
 	
 enable_interrupt:
-	
+	csrsi mie,17
 	csrsi mie,16 #Set bit 4 in the mie(machine interrupt enable) register to 1, csrsi(control and status register set immidiate)
 	csrsi mstatus,3 #Set bit 0 and 1, 0 this allows global interrupts and 1 allows for supervisor interrupts
 	
