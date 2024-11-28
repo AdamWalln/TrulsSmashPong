@@ -19,6 +19,7 @@ extern int nextprime(int);
 #define SCREEN_HEIGHT 240
 #define BACKGROUND_COLOR 98
 
+
 int ballx, bally;   /* position on the screen */
 int ballw, ballh;   // ball width and height
 int balldx, balldy; /* movement vector */
@@ -33,6 +34,9 @@ int p2s;
 
 int p_vertical_speed;
 
+int win_score = 5;
+int p1score = 0;
+int p2score = 0;
 
 
 volatile char *VGA = (volatile char*) 0x08000000;
@@ -126,6 +130,13 @@ void changePadelDirection(int switches)
   }
 }
 
+void initializeDisplays()
+{
+  set_displays(0, p2score);
+  set_displays(5, p1score);
+  //TO DO set the other dipslays to correct values, for example to show nothing. 
+}
+
 void initializeGame()
 {
     p_vertical_speed = 1;
@@ -147,6 +158,7 @@ void initializeGame()
     bally = (SCREEN_HEIGHT - ballh) / 2;
     balldx = 1;
     balldy = 1;
+
 }
 
 void drawRectangle(int x, int y, int w, int h, char color)
@@ -170,6 +182,7 @@ void drawBackground()
   //draw boarders
   drawRectangle(0, 10, SCREEN_WIDTH, 5, 255);
   drawRectangle(0, SCREEN_HEIGHT - 15, SCREEN_WIDTH, 5, 255);
+
 }
 
 void renderGame(){
@@ -184,10 +197,44 @@ void eraseRendergame(){
   eraseRectangle(p2x, p2y, p2w, p2h);
 }
 
-int check_collision()
+void end_game()
+{
+
+  //reset scores
+  p1score = 0;
+  p2score = 0;
+}
+
+reset_game()
+{
+  //Functions should place the paddles back in og positions and the ball aswell. 
+  initializeGame()
+  //TO DO add some delay before game starts.
+}
+
+void player_scored(int player)
+{
+  if (player == 1)
+  {
+    p1score += 1;
+    set_displays(5, p1score);
+  } else if (player == 2)
+  {
+    p2score += 1; 
+    set_displays(0, p2score);
+  }
+
+  if (p1score == win_score || p2score == win_score){
+      end_game();
+  }
+  
+  reset_game();
+}
+
+void check_collision()
 {
     
-    
+    //Collisions with paddle
     if (ballx <= p1x + p1w && (bally <= p1y + p1h && bally + ballh >= p1y))
     {
       ballx = p1x + p1w;
@@ -199,8 +246,15 @@ int check_collision()
       ballx  = p2x - ballw;
       balldx *= -1;
     }
-    return 1;
+
+    //Collisions with left edge, meaning p2 score
+    if (ballx <= 2)
+    {
+      player_scored(2);
+    } else if (ballx + ballw > SCREEN_WIDTH - 2){}
+
 }
+
 
 void move_objects()
 {
