@@ -19,7 +19,6 @@ extern int nextprime(int);
 #define SCREEN_HEIGHT 240
 #define BACKGROUND_COLOR 98
 
-
 int ballx, bally;   /* position on the screen */
 int ballw, ballh;   // ball width and height
 int balldx, balldy; /* movement vector */
@@ -38,8 +37,7 @@ int win_score = 5;
 int p1score = 0;
 int p2score = 0;
 
-
-volatile char *VGA = (volatile char*) 0x08000000;
+volatile char *VGA = (volatile char *)0x08000000;
 
 int get_display_value(int number)
 {
@@ -107,26 +105,24 @@ int get_btn(void)
   return (*button & 0x1);
 }
 
-
-
 void changePadelDirection(int switches)
 {
   if ((switches & 0b1000000000) == 0b1000000000)
   {
-      p1s = -p_vertical_speed;
+    p1s = -p_vertical_speed;
   }
   else
   {
-      p1s = p_vertical_speed;
+    p1s = p_vertical_speed;
   }
 
   if ((switches & 0b01) == 0b01)
   {
-      p2s = -p_vertical_speed;
+    p2s = -p_vertical_speed;
   }
   else
   {
-      p2s = p_vertical_speed;
+    p2s = p_vertical_speed;
   }
 }
 
@@ -134,40 +130,41 @@ void initializeDisplays()
 {
   set_displays(0, p2score);
   set_displays(5, p1score);
-  //TO DO set the other dipslays to correct values, for example to show nothing. 
+  // TO DO set the other dipslays to correct values, for example to show nothing.
 }
 
 void initializeGame()
 {
-    p_vertical_speed = 1;
-    p1w = 7;
-    p1h = 30;
-    p1x = 10;
-    p1y = (SCREEN_HEIGHT - p1h) / 2;
+  p_vertical_speed = 1;
+  p1w = 7;
+  p1h = 30;
+  p1x = 10;
+  p1y = (SCREEN_HEIGHT - p1h) / 2;
 
-    p2w = 7;
-    p2h = 30;
-    p2x = SCREEN_WIDTH - p2w - 10;
-    p2y = (SCREEN_HEIGHT - p2h) / 2;
-    
-    changePadelDirection(get_sw());
+  p2w = 7;
+  p2h = 30;
+  p2x = SCREEN_WIDTH - p2w - 10;
+  p2y = (SCREEN_HEIGHT - p2h) / 2;
 
-    ballw = 8;
-    ballh = 8;
-    ballx = (SCREEN_WIDTH - ballw) / 2;
-    bally = (SCREEN_HEIGHT - ballh) / 2;
-    balldx = 1;
-    balldy = 1;
+  changePadelDirection(get_sw());
 
+  ballw = 8;
+  ballh = 8;
+  ballx = (SCREEN_WIDTH - ballw) / 2;
+  bally = (SCREEN_HEIGHT - ballh) / 2;
+  balldx = 1;
+  balldy = 1;
 }
 
 void drawRectangle(int x, int y, int w, int h, char color)
 {
-    for (int row = y; row < y + h; row ++){
-        for (int col = x; col < x + w; col ++){
-            VGA[row * SCREEN_WIDTH + col] = color;
-        }
+  for (int row = y; row < y + h; row++)
+  {
+    for (int col = x; col < x + w; col++)
+    {
+      VGA[row * SCREEN_WIDTH + col] = color;
     }
+  }
 }
 
 void eraseRectangle(int x, int y, int w, int h)
@@ -178,20 +175,21 @@ void eraseRectangle(int x, int y, int w, int h)
 void drawBackground()
 {
   drawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, BACKGROUND_COLOR);
-  
-  //draw boarders
+
+  // draw boarders
   drawRectangle(0, 10, SCREEN_WIDTH, 5, 255);
   drawRectangle(0, SCREEN_HEIGHT - 15, SCREEN_WIDTH, 5, 255);
-
 }
 
-void renderGame(){
-    drawRectangle(ballx, bally, ballw, ballh, 255);
-    drawRectangle(p1x, p1y, p1w, p1h, 255);
-    drawRectangle(p2x, p2y, p2w, p2h, 255);
+void renderGame()
+{
+  drawRectangle(ballx, bally, ballw, ballh, 255);
+  drawRectangle(p1x, p1y, p1w, p1h, 255);
+  drawRectangle(p2x, p2y, p2w, p2h, 255);
 }
 
-void eraseRendergame(){
+void eraseRendergame()
+{
   eraseRectangle(ballx, bally, ballw, ballh);
   eraseRectangle(p1x, p1y, p1w, p1h);
   eraseRectangle(p2x, p2y, p2w, p2h);
@@ -200,16 +198,16 @@ void eraseRendergame(){
 void end_game()
 {
 
-  //reset scores
+  // reset scores
   p1score = 0;
   p2score = 0;
 }
 
-reset_game()
+void reset_game()
 {
-  //Functions should place the paddles back in og positions and the ball aswell. 
-  initializeGame()
-  //TO DO add some delay before game starts.
+  // Functions should place the paddles back in og positions and the ball aswell.
+  initializeGame();
+  // TO DO add some delay before game starts.
 }
 
 void player_scored(int player)
@@ -218,43 +216,46 @@ void player_scored(int player)
   {
     p1score += 1;
     set_displays(5, p1score);
-  } else if (player == 2)
+  }
+  else if (player == 2)
   {
-    p2score += 1; 
+    p2score += 1;
     set_displays(0, p2score);
   }
 
-  if (p1score == win_score || p2score == win_score){
-      end_game();
+  if (p1score == win_score || p2score == win_score)
+  {
+    end_game();
   }
-  
+
   reset_game();
 }
 
 void check_collision()
 {
-    
-    //Collisions with paddle
-    if (ballx <= p1x + p1w && (bally <= p1y + p1h && bally + ballh >= p1y))
-    {
-      ballx = p1x + p1w;
-      balldx *= -1;
-    }
 
-    if (ballx + ballw >= p2x && (bally <= p2y + p2h && bally + ballh >= p2y))
-    {
-      ballx  = p2x - ballw;
-      balldx *= -1;
-    }
+  // Collisions with paddle
+  if (ballx <= p1x + p1w && (bally <= p1y + p1h && bally + ballh >= p1y))
+  {
+    ballx = p1x + p1w;
+    balldx *= -1;
+  }
 
-    //Collisions with left edge, meaning p2 score
-    if (ballx <= 2)
-    {
-      player_scored(2);
-    } else if (ballx + ballw > SCREEN_WIDTH - 2){}
+  if (ballx + ballw >= p2x && (bally <= p2y + p2h && bally + ballh >= p2y))
+  {
+    ballx = p2x - ballw;
+    balldx *= -1;
+  }
 
+  // Collisions with left edge, meaning p2 score
+  if (ballx <= 2)
+  {
+    player_scored(2);
+  }
+  else if (ballx + ballw > SCREEN_WIDTH - 2)
+  {
+  }
 }
-
 
 void move_objects()
 {
@@ -319,7 +320,7 @@ void handle_interrupt(unsigned cause)
   {
     set_displays(1, 5);
     *swithcontrol = (*swithcontrol & 0b10111) | 0b01000;
-    changePadelDirection(get_sw()); 
+    changePadelDirection(get_sw());
   }
   if (cause == 16)
   {
@@ -348,16 +349,15 @@ void labinit(void)
   enable_interrupt();
 }
 
-
 int main()
 {
   labinit();
   initializeGame();
   drawBackground();
-  
+
   renderGame();
-  while(1)
-    {
-        asm volatile ("nop");
-    }
+  while (1)
+  {
+    asm volatile("nop");
+  }
 }
