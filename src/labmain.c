@@ -269,12 +269,28 @@ void check_collision()
   {
     ballx = p1x + p1w;
     balldx *= -1;
+    if (p1s == -p_vertical_speed)
+    {
+      balldy = -1;
+    }
+    else
+    {
+      balldy = 1;
+    }
   }
 
   if (ballx + ballw >= p2x && (bally <= p2y + p2h && bally + ballh >= p2y))
   {
     ballx = p2x - ballw;
     balldx *= -1;
+    if (p2s == -p_vertical_speed)
+    {
+      balldy = -1;
+    }
+    else
+    {
+      balldy = 1;
+    }
   }
 
   // Collisions with left edge, meaning p2 score
