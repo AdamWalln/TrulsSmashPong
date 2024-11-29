@@ -19,9 +19,9 @@ extern int nextprime(int);
 #define SCREEN_HEIGHT 240
 #define BACKGROUND_COLOR 98
 
-int ballx, bally;   /* position on the screen */
-int ballw, ballh;   // ball width and height
-int balldx, balldy; /* movement vector */
+double ballx, bally;   /* position on the screen */
+int ballw, ballh;      // ball width and height
+double balldx, balldy; /* movement vector */
 
 int p1x, p1y;
 int p1w, p1h;
@@ -32,6 +32,7 @@ int p2w, p2h;
 int p2s;
 
 int p_vertical_speed;
+int paddle_hit_count;
 
 int win_score = 5;
 int p1score = 0;
@@ -72,6 +73,8 @@ int get_display_value(int number)
 
   case 9:
     return 0b10010000;
+  case 10: // Represents P
+    return 0b10001100;
   default:
     return 0b11111111;
   }
@@ -134,7 +137,7 @@ void initializeDisplays()
   // TO DO set the other dipslays to correct values, for example to show nothing.
 }
 
-void set_ballDirection(int direction)
+void set_ballDirection(double direction)
 {
   balldx = direction;
 }
@@ -192,10 +195,17 @@ void eraseRendergame()
   eraseRectangle(p2x, p2y, p2w, p2h);
 }
 
-void end_game()
+void end_game(int player)
 {
 
-  // reset scores
+  set_displays(4, 10);
+  set_displays(3, player);
+  set_displays(1, -1);
+  set_displays(2, -1);
+  set_displays(5, -1);
+  set_displays(6, -1);
+
+  delay(31000 * 2);
   p1score = 0;
   p2score = 0;
 }
@@ -223,10 +233,11 @@ void initializeGame()
 
   start_countdown(3);
 
-  // Add speed to objects
+  // Add speed to objects and reset hit count
   p_vertical_speed = 1;
   balldy = 1;
-  set_ballDirection(2);
+  paddle_hit_count = 0;
+  set_ballDirection(1);
 
   changePadelDirection(get_sw());
 }
@@ -255,7 +266,7 @@ void player_scored(int player)
 
   if (p1score == win_score || p2score == win_score)
   {
-    end_game();
+    end_game(player);
   }
 
   reset_game();
@@ -269,13 +280,19 @@ void check_collision()
   {
     ballx = p1x + p1w;
     balldx *= -1;
-    if (p1s == -p_vertical_speed)
+    if (p1s == -p_vertical_speed && balldy > 0)
     {
-      balldy = -1;
+      balldy *= -1;
     }
-    else
+    else if (p1s == p_vertical_speed && balldy < 0)
     {
-      balldy = 1;
+      balldy *= -1;
+    }
+    paddle_hit_count += 1;
+    if ((paddle_hit_count % 8) - 1 == 0)
+    {
+      balldx *= 1.5;
+      balldy *= 1.5;
     }
   }
 
@@ -283,13 +300,19 @@ void check_collision()
   {
     ballx = p2x - ballw;
     balldx *= -1;
-    if (p2s == -p_vertical_speed)
+    if (p2s == -p_vertical_speed && balldy > 0)
     {
-      balldy = -1;
+      balldy *= -1;
     }
-    else
+    else if (p2s == p_vertical_speed && balldy < 0)
     {
-      balldy = 1;
+      balldy *= -1;
+    }
+    paddle_hit_count += 1;
+    if ((paddle_hit_count % 8) - 1 == 0)
+    {
+      balldx *= 1.5;
+      balldy *= 1.5;
     }
   }
 
@@ -302,11 +325,27 @@ void check_collision()
   {
     player_scored(1);
   }
+
+  if (balldx < 0)
+  {
+    set_displays(2, -balldx);
+  }
+  else
+  {
+    set_displays(2, balldx);
+  }
+  if (balldy < 0)
+  {
+    set_displays(5, -balldy);
+  }
+  else
+  {
+    set_displays(5, balldy);
+  }
 }
 
 void move_objects()
 {
-  ballx = ballx % 320;
   ballx += balldx;
   bally += balldy;
 
@@ -399,9 +438,7 @@ void labinit(void)
 int main()
 {
   labinit();
-
   initializeGame();
-
   while (1)
   {
     asm volatile("nop");
