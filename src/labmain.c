@@ -73,7 +73,7 @@ int get_display_value(int number)
   case 9:
     return 0b10010000;
   default:
-    return 0;
+    return 0b11111111;
   }
 }
 
@@ -82,11 +82,6 @@ void set_displays(int display_number, int value)
   volatile int *display = (int *)(0x04000040 + (display_number * 0x10));
 
   int display_value = get_display_value(value);
-
-  if (display_number == 3 || display_number == 5)
-  {
-    display_value -= 0b10000000;
-  }
 
   *display = display_value;
 }
@@ -128,32 +123,34 @@ void changePadelDirection(int switches)
 
 void initializeDisplays()
 {
-  set_displays(0, p2score);
-  set_displays(5, p1score);
+  set_displays(1, p2score);
+  set_displays(6, p1score);
+
+  set_displays(2, -1);
+  set_displays(3, -1);
+  set_displays(4, -1);
+  set_displays(5, -1);
+
   // TO DO set the other dipslays to correct values, for example to show nothing.
 }
 
-void initializeGame()
+void set_ballDirection(int direction)
 {
-  p_vertical_speed = 1;
-  p1w = 7;
-  p1h = 30;
-  p1x = 10;
-  p1y = (SCREEN_HEIGHT - p1h) / 2;
+  balldx = direction;
+}
 
-  p2w = 7;
-  p2h = 30;
-  p2x = SCREEN_WIDTH - p2w - 10;
-  p2y = (SCREEN_HEIGHT - p2h) / 2;
-
-  changePadelDirection(get_sw());
-
-  ballw = 8;
-  ballh = 8;
-  ballx = (SCREEN_WIDTH - ballw) / 2;
-  bally = (SCREEN_HEIGHT - ballh) / 2;
-  balldx = 1;
-  balldy = 1;
+void start_countdown(int time)
+{
+  if (time > 9)
+  {
+    time = 9;
+  }
+  for (int i = time; i > 0; i--)
+  {
+    set_displays(3, i);
+    delay(31000);
+  }
+  set_displays(3, -1);
 }
 
 void drawRectangle(int x, int y, int w, int h, char color)
@@ -203,6 +200,37 @@ void end_game()
   p2score = 0;
 }
 
+void initializeGame()
+{
+
+  p1w = 7;
+  p1h = 30;
+  p1x = 10;
+  p1y = (SCREEN_HEIGHT - p1h) / 2;
+
+  p2w = 7;
+  p2h = 30;
+  p2x = SCREEN_WIDTH - p2w - 10;
+  p2y = (SCREEN_HEIGHT - p2h) / 2;
+  ballw = 8;
+  ballh = 8;
+  ballx = (SCREEN_WIDTH - ballw) / 2;
+  bally = (SCREEN_HEIGHT - ballh) / 2;
+
+  drawBackground();
+  renderGame();
+  initializeDisplays();
+
+  start_countdown(3);
+
+  // Add speed to objects
+  p_vertical_speed = 1;
+  balldy = 1;
+  set_ballDirection(2);
+
+  changePadelDirection(get_sw());
+}
+
 void reset_game()
 {
   // Functions should place the paddles back in og positions and the ball aswell.
@@ -215,12 +243,14 @@ void player_scored(int player)
   if (player == 1)
   {
     p1score += 1;
-    set_displays(5, p1score);
+    set_displays(6, p1score);
+    set_ballDirection(2);
   }
   else if (player == 2)
   {
     p2score += 1;
-    set_displays(0, p2score);
+    set_displays(1, p2score);
+    set_ballDirection(-2);
   }
 
   if (p1score == win_score || p2score == win_score)
@@ -254,6 +284,7 @@ void check_collision()
   }
   else if (ballx + ballw > SCREEN_WIDTH - 2)
   {
+    player_scored(1);
   }
 }
 
@@ -318,8 +349,7 @@ void handle_interrupt(unsigned cause)
 
   if (cause == 17)
   {
-    set_displays(1, 5);
-    *swithcontrol = (*swithcontrol & 0b10111) | 0b01000;
+    *swithcontrol = (*swithcontrol & 0b0111111110) | 0b1000000001;
     changePadelDirection(get_sw());
   }
   if (cause == 16)
@@ -353,10 +383,9 @@ void labinit(void)
 int main()
 {
   labinit();
-  initializeGame();
-  drawBackground();
 
-  renderGame();
+  initializeGame();
+
   while (1)
   {
     asm volatile("nop");
