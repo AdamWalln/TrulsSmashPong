@@ -9,15 +9,24 @@
 extern void print(const char *);
 extern void print_dec(unsigned int);
 extern void display_string(char *);
-extern void time2string(char *, int);
-extern void tick(int *);
 extern void delay(int);
 extern void enable_interrupt(void);
-extern int nextprime(int);
+extern void print_float(float);
 
 #define SCREEN_WIDTH 320
 #define SCREEN_HEIGHT 240
 #define BACKGROUND_COLOR 98
+
+unsigned int updateCount;
+unsigned int updateTime;
+unsigned int updateTotal;
+unsigned int instructionCounter;
+unsigned int instructionTotal;
+
+unsigned int mhpmcounter3, mhpmcounter4, mhpmcounter5, mhpmcounter6,
+    mhpmcounter7, mhpmcounter8, mhpmcounter9;
+unsigned int mhpmcounter3Total, mhpmcounter4Total, mhpmcounter5Total, mhpmcounter6Total,
+    mhpmcounter7Total, mhpmcounter8Total, mhpmcounter9Total;
 
 double ballx, bally;   /* position on the screen */
 int ballw, ballh;      // ball width and height
@@ -78,6 +87,128 @@ int get_display_value(int number)
   default:
     return 0b11111111;
   }
+}
+
+void reset_counters()
+{
+  // Reset Counters
+  //  Clear the mcycle CSR by writing 0 to it
+  asm volatile("csrw mcycle, x0");
+
+  // minstret Counts the number of instructions that have been retired.
+  asm volatile("csrw minstret, x0");
+  // mhpmcounter3 Counts the number of memory instructions that have been
+  // retired.
+  asm volatile("csrw mhpmcounter3, x0");
+  // mhpmcounter4 Counts the number of times an instruction-fetch resulted in a
+  // I-cache miss.
+  asm volatile("csrw mhpmcounter4, x0");
+  // mhpmcounter5 Counts the number of times an memory operation resulted in a
+  // D-cache
+  asm volatile("csrw mhpmcounter5, x0");
+  // mhpmcounter6 Counts the number of stalls the CPU experienced due to I-cache
+  // misses.
+  asm volatile("csrw mhpmcounter6, x0");
+  // mhpmcounter7 Counts the number of stalls the CPU experienced due to D-cache
+  // misses.
+  asm volatile("csrw mhpmcounter7, x0");
+  // mhpmcounter8 Counts the number of stalls that the CPU experienced due to
+  // data hazards that could not be solved by forwarding.
+  asm volatile("csrw mhpmcounter8, x0");
+  // mhpmcounter9 Counts the number of stalls that the CPU experienced due to
+  // expensive ALU operations.
+  asm volatile("csrw mhpmcounter9, x0");
+}
+
+void add_to_counters()
+{
+  asm("csrr %0, mcycle" : "=r"(updateTime));
+  asm("csrr %0, minstret" : "=r"(instructionCounter));
+  asm volatile("csrr %0, mhpmcounter3" : "=r"(mhpmcounter3));
+  asm volatile("csrr %0, mhpmcounter4" : "=r"(mhpmcounter4));
+  asm volatile("csrr %0, mhpmcounter5" : "=r"(mhpmcounter5));
+  asm volatile("csrr %0, mhpmcounter6" : "=r"(mhpmcounter6));
+  asm volatile("csrr %0, mhpmcounter7" : "=r"(mhpmcounter7));
+  asm volatile("csrr %0, mhpmcounter8" : "=r"(mhpmcounter8));
+  asm volatile("csrr %0,  mhpmcounter9" : "=r"(mhpmcounter9));
+
+  // print_dec(updateTime);
+  updateTotal += updateTime;
+  instructionTotal += instructionCounter;
+  mhpmcounter3Total += mhpmcounter3;
+  mhpmcounter4Total += mhpmcounter4;
+  mhpmcounter5Total += mhpmcounter5;
+  mhpmcounter6Total += mhpmcounter6;
+  mhpmcounter7Total += mhpmcounter7;
+  mhpmcounter8Total += mhpmcounter8;
+  mhpmcounter9Total += mhpmcounter9;
+}
+
+void print_counters()
+{
+  print("\n");
+  print_dec(updateTotal); // mcycle
+  print("\n");
+  print_dec(instructionTotal); // minstret
+  print("\n");
+  print_dec(mhpmcounter3Total);
+  print("\n");
+  print_dec(mhpmcounter4Total);
+  print("\n");
+  print_dec(mhpmcounter5Total);
+  print("\n");
+  print_dec(mhpmcounter6Total);
+  print("\n");
+  print_dec(mhpmcounter7Total);
+  print("\n");
+  print_dec(mhpmcounter8Total);
+  print("\n");
+  print_dec(mhpmcounter9Total);
+  print("\n");
+
+  print("execution time (ms): ");
+  print_float((float)updateTotal / (30000 * 300));
+  print("\n");
+  print("CPI (Cycles/Instr): ");
+  print_float((float)updateTotal / instructionTotal);
+  print("\n");
+  print("IPC (Instr/Cycle): ");
+  print_float((float)instructionTotal / updateTotal);
+  print("\n");
+  print("D-cache miss ratio: ");
+  print_float((float)mhpmcounter5Total / mhpmcounter3Total);
+  print("\n");
+  print("I-cache miss ratio: ");
+  print_float((float)mhpmcounter4Total / instructionTotal);
+  print("\n");
+  print("ALU-stall ratio: ");
+  print_float((float)mhpmcounter9Total / updateTotal);
+  print("\n");
+  print("Hazard-stall ratio: ");
+  print_float((float)mhpmcounter8Total / updateTotal);
+  print("\n");
+  print("Cache misses: ");
+  print_float((mhpmcounter4Total + mhpmcounter5Total) / (float)(60 * 5));
+  print("\n");
+
+  updateCount = 0;
+  updateTotal = 0;
+  instructionCounter = 0;
+  instructionTotal = 0;
+  mhpmcounter3 = 0;
+  mhpmcounter3Total = 0;
+  mhpmcounter4 = 0;
+  mhpmcounter4Total = 0;
+  mhpmcounter5 = 0;
+  mhpmcounter5Total = 0;
+  mhpmcounter6 = 0;
+  mhpmcounter6Total = 0;
+  mhpmcounter7 = 0;
+  mhpmcounter7Total = 0;
+  mhpmcounter8 = 0;
+  mhpmcounter8Total = 0;
+  mhpmcounter9 = 0;
+  mhpmcounter9Total = 0;
 }
 
 void set_displays(int display_number, int value)
@@ -148,11 +279,14 @@ void start_countdown(int time)
   {
     time = 9;
   }
+  add_to_counters();
+
   for (int i = time; i > 0; i--)
   {
     set_displays(3, i);
     delay(31000);
   }
+  reset_counters();
   set_displays(3, -1);
 }
 
@@ -200,12 +334,10 @@ void end_game(int player)
 
   set_displays(4, 10);
   set_displays(3, player);
-  set_displays(1, -1);
   set_displays(2, -1);
   set_displays(5, -1);
-  set_displays(6, -1);
 
-  delay(31000 * 2);
+  start_countdown(2);
   p1score = 0;
   p2score = 0;
 }
@@ -410,7 +542,20 @@ void handle_interrupt(unsigned cause)
   if (cause == 16)
   {
     *timerstatus = 0;
+
+    reset_counters();
     update();
+    add_to_counters();
+
+    updateCount++;
+    // print(" Update total: ");
+    // print_dec(updateTotal);
+    // print("\n");
+
+    if (updateCount == 60 * 5) // Every 5 seconds an average is found
+    {
+      print_counters();
+    }
   }
 }
 
@@ -439,8 +584,8 @@ int main()
 {
   labinit();
   initializeGame();
+
   while (1)
   {
-    asm volatile("nop");
   }
 }
