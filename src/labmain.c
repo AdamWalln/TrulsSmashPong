@@ -227,13 +227,6 @@ int get_sw(void)
   return (*switches & 0x3FF);
 }
 
-int get_btn(void)
-{
-  volatile int *button = (int *)0x040000d0;
-
-  return (*button & 0x1);
-}
-
 void changePadelDirection(int switches)
 {
   if ((switches & 0b1000000000) == 0b1000000000)
@@ -456,23 +449,6 @@ void check_collision()
   else if (ballx + ballw > SCREEN_WIDTH - 2)
   {
     player_scored(1);
-  }
-
-  if (balldx < 0)
-  {
-    set_displays(2, -balldx);
-  }
-  else
-  {
-    set_displays(2, balldx);
-  }
-  if (balldy < 0)
-  {
-    set_displays(5, -balldy);
-  }
-  else
-  {
-    set_displays(5, balldy);
   }
 }
 
