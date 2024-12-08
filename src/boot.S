@@ -1,3 +1,4 @@
+# The following code except from parts of the enable_interrupt is from lab3
 .data
 .align 2
 welcome_msg: .asciz "================================================\n===== RISC-V Boot-Up Process Now Complete ======\n================================================\n"

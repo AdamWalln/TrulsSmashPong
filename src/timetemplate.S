@@ -1,3 +1,5 @@
+# The following code is from Lab 3
+
 #############################################################
 # Choose the macro syntax for RARS or DTEK-V board.         #
 # The syntax for RARS is probably due to its MIPS heritage. #
