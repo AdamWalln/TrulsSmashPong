@@ -255,7 +255,7 @@ void initializeDisplays()
 }
 
 //Delays game for time amount
-void start_countdown(int time, bool show_display)
+void start_countdown(int time, int show_display) // show_display 0 = False
 {
   if (time > 9) //To avoid issues with the 7 segment displays showing incorrect values
   {
@@ -265,7 +265,7 @@ void start_countdown(int time, bool show_display)
 
   for (int i = time; i > 0; i--) 
   {
-    if (show_display == true) //Update 7 segment display each second
+    if (show_display != 0) //Update 7 segment display each second if show_display is true
     {
       set_displays(3, i);
     }
@@ -328,7 +328,7 @@ void end_game(int player)
   set_displays(4, 10); // "p"
   set_displays(3, player); // Player who reached win_score amount
 
-  start_countdown(2, false); // Short countdown before game starts
+  start_countdown(2, 0); // Short countdown before game starts
   p1score = 0;
   p2score = 0;
 }
@@ -359,7 +359,7 @@ void initializeGame()
   initializeDisplays();
 
   // Start countdown and show countdown on 7 segment display
-  start_countdown(3, true);
+  start_countdown(3, 1);
 
   // Add speed to objects and reset hit count
   p_vertical_speed = 1;
@@ -385,6 +385,7 @@ void player_scored(int player)
 
   if (p1score == win_score || p2score == win_score)
   {
+    initializeDisplays();
     end_game(player);
   }
   
